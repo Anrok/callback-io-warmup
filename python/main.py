@@ -91,8 +91,9 @@ def start_http_get(url, callback):
     def run_request():
         body = urllib.request.urlopen(url).read().decode('utf8')
         truncated = body[0:20]
-        log("HTTP finish {} -> {}".format(q(url), q(truncated)))
-        callback(truncated)
+        with _callback_lock: # So user code can assume single-threaded behavior
+            log("HTTP finish {} -> {}".format(q(url), q(truncated)))
+            callback(truncated)
     threading.Thread(target=run_request).start()
 
 import datetime
@@ -100,6 +101,8 @@ import json
 import threading
 import urllib.request
 import sys
+
+_callback_lock = threading.Lock()
 
 def main(args):
     if len(args) != 1:
@@ -117,13 +120,14 @@ def main(args):
     def log_responses(responses):
         log('Got responses: {}'.format(json.dumps(responses, indent=4)))
 
-    if mode == 'parallel':
-        start_http_get_parallel(urls, log_responses)
-    elif mode == 'serial':
-        start_http_get_serial(urls, log_responses)
-    else:
-        print('Expecting "serial" or "parallel", got {}.'.format(q(mode)))
-        sys.exit(1)
+    with _callback_lock:
+        if mode == 'parallel':
+            start_http_get_parallel(urls, log_responses)
+        elif mode == 'serial':
+            start_http_get_serial(urls, log_responses)
+        else:
+            print('Expecting "serial" or "parallel", got {}.'.format(q(mode)))
+            sys.exit(1)
 
     log('Started!')
 
