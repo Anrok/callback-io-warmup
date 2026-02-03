@@ -1,6 +1,10 @@
 def start_http_get_parallel(urls, callback):
     responses = [None] * len(urls) # Pre-size the response list.
-    num_outstanding = 0;
+    if (len(urls) == 0):
+        callback(responses)
+        return
+
+    num_outstanding = 0
 
     def handle_response(i, r):
         nonlocal num_outstanding

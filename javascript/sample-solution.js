@@ -1,5 +1,9 @@
 function httpGetParallel(urls, callback) {
     const responses = Array(urls.length); // Pre-size the response array.
+    if (urls.length === 0) {
+        callback(responses);
+        return;
+    }
 
     let numOutstanding = 0;
     for (const [i, url] of urls.entries()) {
