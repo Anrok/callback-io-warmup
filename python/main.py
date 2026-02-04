@@ -6,35 +6,35 @@
 #
 # Expected results after implementing 'start_http_get_parallel':
 # 
-#    $ python main.py parallel
-#    [12:23:03.4] Started!
-#    [12:23:03.4] HTTP start "https://httpbin.org/delay/1"
-#    [12:23:03.4] HTTP start "https://httpbin.org/delay/2"
-#    [12:23:03.4] HTTP start "https://httpbin.org/delay/1"
-#    [12:23:04.8] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:04.9] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:06.9] HTTP finish "https://httpbin.org/delay/2" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:06.9] Got responses: [
-#        "{\n  \"args\": {}, \n  \"",
-#        "{\n  \"args\": {}, \n  \"",
-#        "{\n  \"args\": {}, \n  \""
-#    ]
+#     $ python main.py parallel
+#     [12:23:03.4] Testing start_http_get_parallel...
+#     [12:23:03.4] HTTP start "https://httpbin.org/delay/1"
+#     [12:23:03.4] HTTP start "https://httpbin.org/delay/2"
+#     [12:23:03.4] HTTP start "https://httpbin.org/delay/1"
+#     [12:23:04.8] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:04.9] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:06.9] HTTP finish "https://httpbin.org/delay/2" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:06.9] Got responses: [
+#         "{\n  \"args\": {}, \n  \"",
+#         "{\n  \"args\": {}, \n  \"",
+#         "{\n  \"args\": {}, \n  \""
+#     ]
 #
 # Expected results after implementing 'start_http_get_serial':
 #
-#    $ python main.py serial
-#    [12:23:23.3] Started!
-#    [12:23:23.3] HTTP start "https://httpbin.org/delay/1"
-#    [12:23:24.7] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:24.7] HTTP start "https://httpbin.org/delay/2"
-#    [12:23:27.0] HTTP finish "https://httpbin.org/delay/2" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:27.0] HTTP start "https://httpbin.org/delay/1"
-#    [12:23:28.4] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
-#    [12:23:28.4] Got responses: [
-#        "{\n  \"args\": {}, \n  \"",
-#        "{\n  \"args\": {}, \n  \"",
-#        "{\n  \"args\": {}, \n  \""
-#    ]
+#     $ python main.py serial
+#     [12:23:23.3] Testing start_http_get_serial...
+#     [12:23:23.3] HTTP start "https://httpbin.org/delay/1"
+#     [12:23:24.7] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:24.7] HTTP start "https://httpbin.org/delay/2"
+#     [12:23:27.0] HTTP finish "https://httpbin.org/delay/2" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:27.0] HTTP start "https://httpbin.org/delay/1"
+#     [12:23:28.4] HTTP finish "https://httpbin.org/delay/1" -> "{\n  \"args\": {}, \n  \""
+#     [12:23:28.4] Got responses: [
+#         "{\n  \"args\": {}, \n  \"",
+#         "{\n  \"args\": {}, \n  \"",
+#         "{\n  \"args\": {}, \n  \""
+#     ]
 #
 # (Your timestamps might be different.)
 
@@ -45,6 +45,10 @@ def start_http_get_parallel(urls, callback):
     an list of response bodies, matching the order of the `urls` list.
     """
     # - You have to write this code.
+    # - You can use 'start_http_get', but don't use async/await, futures,
+    #   threads, or any other HTTP library functions.
+    # - It is a non-blocking function, so it should return soon after kicking
+    #   things off.
     raise AssertionError('todo')
 
 def start_http_get_serial(urls, callback):
@@ -62,6 +66,14 @@ def start_http_get_serial(urls, callback):
 
 # ---------------------------------------------------------------------------------
 # Don't change anything below this.
+
+import datetime
+import json
+import threading
+import urllib.request
+import sys
+
+_callback_lock = threading.Lock()
 
 def start_http_get(url, callback):
     """
@@ -84,7 +96,7 @@ def start_http_get(url, callback):
             start_http_get(target_url, handle_response_2)
         start_http_get('https://example.org/', handle_response_1)
     """
-    log("HTTP start {}".format(q(url)))
+    log("HTTP start {!r}".format(url))
     # Use threads to simulate a callback-style API. This is just an internal implementation
     # detail of 'start_http_get'. In this exercise, you should do everything with callbacks.
     # Do not use threads, async/await, or futures.
@@ -92,17 +104,13 @@ def start_http_get(url, callback):
         body = urllib.request.urlopen(url).read().decode('utf8')
         truncated = body[0:20]
         with _callback_lock: # So user code can assume single-threaded behavior
-            log("HTTP finish {} -> {}".format(q(url), q(truncated)))
+            log("HTTP finish {!r} -> {!r}".format(url, truncated))
             callback(truncated)
     threading.Thread(target=run_request).start()
 
-import datetime
-import json
-import threading
-import urllib.request
-import sys
-
-_callback_lock = threading.Lock()
+def log(message):
+    ts = datetime.datetime.now().strftime('%H:%M:%S.%f')[:-5]
+    print('[{}] {}'.format(ts, message))
 
 def main(args):
     if len(args) != 1:
@@ -122,21 +130,14 @@ def main(args):
 
     with _callback_lock:
         if mode == 'parallel':
+            log('Testing start_http_get_parallel...')
             start_http_get_parallel(urls, log_responses)
         elif mode == 'serial':
+            log('Testing start_http_get_serial...')
             start_http_get_serial(urls, log_responses)
         else:
-            print('Expecting "serial" or "parallel", got {}.'.format(q(mode)))
+            print('Expecting "serial" or "parallel", got {!r}.'.format(mode))
             sys.exit(1)
-
-    log('Started!')
-
-def log(message):
-    ts = datetime.datetime.now().strftime('%H:%M:%S.%f')[:-5]
-    print('[{}] {}'.format(ts, message))
-
-def q(s):
-    return json.dumps(s)
 
 if __name__ == '__main__':
     main(sys.argv[1:])
