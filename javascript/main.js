@@ -92,6 +92,10 @@ function httpGet(url, callback) {
         .catch(err => { throw err; });
 }
 
+function q(s) {
+    return JSON.stringify(s);
+}
+
 function log(message) {
     const now = new Date();
     const nowLocalTz = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString();
